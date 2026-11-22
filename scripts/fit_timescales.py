@@ -15,7 +15,25 @@ parser = SimulationCLI(
     place_all_outputs_under="outputs",
     sim_name="two_fluid_spin_up",
 )
+
+parser.add_argument("--fig_dir")
+args = vars(parser.parse_args())
+
 PARAMS = parser.parse_args_and_get_params(logger, default_params=default_params)
+PARAMS["fig_dir"] = args["fig_dir"]
+
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.size": 11,
+    
+    "axes.labelsize": 13,
+    "axes.titlesize": 15,
+
+    "xtick.labelsize": 11,
+    "ytick.labelsize": 11,
+
+    "legend.fontsize": 11,
+})
 
 def spin_up_exp(t, tau_su, delta_omega):
     return delta_omega*(1-np.exp(-t/tau_su))
@@ -26,8 +44,8 @@ r_label = LabeledCoordinate(r_check, "r")
 path_list = sorted(
     (p for p in Path(PARAMS["output_dir"]).iterdir() if p.suffix == ".h5"),
     key=extract_numerical_suffix)
-
-omega_r, times = get_angular_speed_vs_time(r_label, 0.8, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"])
+rs = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9]
+omega_r, times = get_angular_speed_vs_time(r_label, 0.5, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"])
 
 popt, pcov = scpo.curve_fit(lambda t, tau_sf: spin_up_exp(t, tau_sf, PARAMS["Delta_Omega"]),
                             times,
@@ -44,15 +62,19 @@ ax2 = axs[1]
 ax1.plot(times, omega_r, label="data", color = "#3594cc")
 ax1.plot(times, spin_up_exp(times, popt[0], PARAMS["Delta_Omega"]), label = "fitted", color = "#ea7f1b", linestyle = "dashed")
 ax1.legend()
+ax1.set_ylabel("$\Delta \Omega$")
 
 residuals = omega_r - spin_up_exp(times, popt[0], PARAMS["Delta_Omega"])
 
 ax2.scatter(times, residuals, s=0.5, color="#666666")
 ax2.axhline(linestyle = "dashed", color="#D3D3D3", linewidth=0.8)
-#ax2.plot(times, 0.0005*np.sin(2*np.pi*0.1495*times))
-
+#ax2.plot(times, 0.0005*np.sin(2*np.pi*.0266*times))
+ax2.set_xlabel("Time ($\Omega_0^{-1}$)")
+ax2.set_ylabel("Residuals")
 plt.subplots_adjust(hspace=0.05)
-fig.savefig("exponential_fit.png")
+#fig.savefig(Path(PARAMS["fig_dir"]) / "exponential_fit.pdf", bbox_inches="tight")
+plt.show()
+
 plt.close(fig)
 #FFT processing for oscillatory behaiviour
 
@@ -62,16 +84,43 @@ frequencies = np.fft.rfftfreq(len(residuals), d=1.0)
 
 peaks, properties = find_peaks(fft_mags, prominence=0.0001)
 
-plt.plot(frequencies, fft_mags, label = "FFT spectrum of residuals")
+plt.plot(frequencies, fft_mags, color="#24476b", linewidth=1.3, zorder=2)
 
 
 for i, peak in enumerate(peaks):
     if frequencies[peak] > 0.0005:
         print(f"Peak at f={frequencies[peak]:.4f}")
         if i == 0:
-            plt.scatter(frequencies[peak], fft_mags[peak],color="red", label="identified peaks")
+            plt.scatter(frequencies[peak], fft_mags[peak], label="identified peaks", zorder=3, s=38, color="#d9534f")
         else:
-            plt.scatter(frequencies[peak], fft_mags[peak],color="red")
+            plt.scatter(frequencies[peak], fft_mags[peak], zorder=3,s=38, color="#d9534f")
 
-plt.legend()
-plt.savefig("residual_fft.png")
+
+#plt.xlim(0)
+#plt.ylim(0)
+plt.xlabel("Frequency ($\Omega_0$)", fontsize = 14)
+plt.ylabel("Amplitude (a.u)")
+#plt.show()
+plt.savefig(Path(PARAMS["fig_dir"]) / "residual_fft.pdf", bbox_inches="tight")
+plt.close()
+peaks_get = []
+
+
+for i, r in enumerate(rs):
+    omega_r, times = get_angular_speed_vs_time(r_label, r, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"])
+    popt, pcov = scpo.curve_fit(lambda t, tau_sf: spin_up_exp(t, tau_sf, PARAMS["Delta_Omega"]),
+                            times,
+                            omega_r)
+    residuals = omega_r - spin_up_exp(times, popt[0], PARAMS["Delta_Omega"])
+    fft_mags = np.abs(np.fft.rfft(residuals))
+    frequencies = np.fft.rfftfreq(len(residuals), d=1.0)
+    peaks, properties = find_peaks(fft_mags, prominence=0.0001)
+    try:
+        peaks_get.append(fft_mags[peaks[1]])
+    except Exception as e:
+        breakpoint()
+        raise e
+
+print(peaks_get)
+plt.plot(rs, peaks_get)
+plt.show()
