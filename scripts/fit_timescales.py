@@ -44,7 +44,8 @@ r_label = LabeledCoordinate(r_check, "r")
 path_list = sorted(
     (p for p in Path(PARAMS["output_dir"]).iterdir() if p.suffix == ".h5"),
     key=extract_numerical_suffix)
-rs = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9]
+rs = [0.3, 0.5, 0.9]
+cols = ["#e69f00", "#0072b2", "#cc79a7"]
 omega_r, times = get_angular_speed_vs_time(r_label, 0.5, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"])
 
 popt, pcov = scpo.curve_fit(lambda t, tau_sf: spin_up_exp(t, tau_sf, PARAMS["Delta_Omega"]),
@@ -112,6 +113,7 @@ for i, r in enumerate(rs):
                             times,
                             omega_r)
     residuals = omega_r - spin_up_exp(times, popt[0], PARAMS["Delta_Omega"])
+    plt.plot(times, residuals, label="r="+str(r), color=cols[i])
     fft_mags = np.abs(np.fft.rfft(residuals))
     frequencies = np.fft.rfftfreq(len(residuals), d=1.0)
     peaks, properties = find_peaks(fft_mags, prominence=0.0001)
@@ -120,7 +122,11 @@ for i, r in enumerate(rs):
     except Exception as e:
         breakpoint()
         raise e
-
+plt.legend()
+plt.xlabel("Time")
+plt.ylabel("Residuals")
+plt.savefig(Path(PARAMS["fig_dir"]) / "Residual_compare.pdf", bbox_inches="tight")
+plt.close()
 print(peaks_get)
 plt.plot(rs, peaks_get)
 plt.show()
