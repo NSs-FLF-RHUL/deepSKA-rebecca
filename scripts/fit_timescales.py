@@ -46,7 +46,7 @@ path_list = sorted(
     key=extract_numerical_suffix)
 rs = [0.3, 0.5, 0.9]
 cols = ["#e69f00", "#0072b2", "#cc79a7"]
-omega_r, times = get_angular_speed_vs_time(r_label, 0.5, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"])
+omega_r, times = get_angular_speed_vs_time(r_label, 0.3, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"])
 
 popt, pcov = scpo.curve_fit(lambda t, tau_sf: spin_up_exp(t, tau_sf, PARAMS["Delta_Omega"]),
                             times,
@@ -60,21 +60,21 @@ fig, axs = plt.subplots(2,1, height_ratios=[3,1], sharex=True, figsize=(8,8))
 ax1 = axs[0]
 ax2 = axs[1]
 
-ax1.plot(times, omega_r, label="data", color = "#3594cc")
-ax1.plot(times, spin_up_exp(times, popt[0], PARAMS["Delta_Omega"]), label = "fitted", color = "#ea7f1b", linestyle = "dashed")
+ax1.plot(times, omega_r, label="Data", color = "#3594cc")
+ax1.plot(times, spin_up_exp(times, popt[0], PARAMS["Delta_Omega"]), label = "Fitted", color = "#ea7f1b", linestyle = "dashed")
 ax1.legend()
 ax1.set_ylabel("$\Delta \Omega$")
 
 residuals = omega_r - spin_up_exp(times, popt[0], PARAMS["Delta_Omega"])
 
-ax2.scatter(times, residuals, s=0.5, color="#666666")
+ax2.scatter(times, residuals*10**5, s=0.5, color="#666666")
 ax2.axhline(linestyle = "dashed", color="#D3D3D3", linewidth=0.8)
 #ax2.plot(times, 0.0005*np.sin(2*np.pi*.0266*times))
 ax2.set_xlabel("Time ($\Omega_0^{-1}$)")
-ax2.set_ylabel("Residuals")
+ax2.set_ylabel(r"Residuals ($10^{-5} \ \Omega_0$)")
 plt.subplots_adjust(hspace=0.05)
-#fig.savefig(Path(PARAMS["fig_dir"]) / "exponential_fit.pdf", bbox_inches="tight")
-plt.show()
+fig.savefig(Path(PARAMS["fig_dir"]) / "exponential_fit.pdf", bbox_inches="tight")
+#plt.show()
 
 plt.close(fig)
 #FFT processing for oscillatory behaiviour
@@ -123,8 +123,8 @@ for i, r in enumerate(rs):
         breakpoint()
         raise e
 plt.legend()
-plt.xlabel("Time")
-plt.ylabel("Residuals")
+plt.xlabel(r"Time ($\Omega_0^{-1}$)")
+plt.ylabel("Residuals ($\Omega_0$)")
 plt.savefig(Path(PARAMS["fig_dir"]) / "Residual_compare.pdf", bbox_inches="tight")
 plt.close()
 print(peaks_get)
