@@ -255,7 +255,7 @@ def fit_spin_up(
     fit_args: list,
     time: np.ndarray,
     omega: np.ndarray,
-    p0: np.ndarray | None = None
+    p0: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """
     Fit a user specified spin up function with arguments held constant.
@@ -280,8 +280,9 @@ def fit_spin_up(
         kwargs = given_args.copy()
         kwargs.update(zip(fit_args, params, strict=False))
         return func(t, **kwargs)
+
     if p0 is None:
         p0 = np.ones(len(fit_args))
-    
+
     popt, pcov = curve_fit(_wrapper, time, omega, p0=p0)
     return popt, pcov

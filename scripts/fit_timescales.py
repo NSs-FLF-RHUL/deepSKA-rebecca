@@ -5,20 +5,18 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import scipy.optimize as scpo
 from scipy.signal import find_peaks
 
 from gains.analysis.analyse_spin_up import (
     LabeledCoordinate,
+    fit_spin_up,
     get_angular_coords,
     get_angular_speed_vs_time,
 )
+from gains.analysis.spin_up_models import spin_up_exp
 from gains.params.single_spin_up_rotating import parameters as default_params
 from gains.utils.misc import extract_numerical_suffix
 from gains.utils.parsers import SimulationCLI
-
-from gains.analysis.spin_up_models import spin_up_exp
-from gains.analysis.analyse_spin_up import fit_spin_up
 
 logger = logging.getLogger(__name__)
 parser = SimulationCLI(
@@ -46,7 +44,6 @@ plt.rcParams.update(
 )
 
 
-
 r_check, theta_check = get_angular_coords(
     PARAMS["output_dir"] / "AZ_avg_equator_s1.h5", "u_n_phi"
 )
@@ -62,15 +59,9 @@ omega_r, times = get_angular_speed_vs_time(
     r_label, 0.3, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"]
 )
 
-popt, pcov = scpo.curve_fit(
-    lambda t, tau_sf: spin_up_exp(t, tau_sf, PARAMS["Delta_Omega"]), times, omega_r
+popt, pcov = fit_spin_up(
+    spin_up_exp, {"delta_omega": PARAMS["Delta_Omega"]}, ["tau_sf"], times, omega_r
 )
-
-popt, pcov = fit_spin_up(spin_up_exp,
-                         {"Delta_Omega": PARAMS["Delta_Omega"]},
-                         ["tau_sf"],
-                         times,
-                         omega_r)
 
 perr = np.sqrt(np.diag(pcov))
 pcorr = pcov / np.outer(perr, perr)
@@ -144,8 +135,8 @@ for i, r in enumerate(rs):
     omega_r, times = get_angular_speed_vs_time(
         r_label, r, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"]
     )
-    popt, pcov = scpo.curve_fit(
-        lambda t, tau_sf: spin_up_exp(t, tau_sf, PARAMS["Delta_Omega"]), times, omega_r
+    popt, pcov = fit_spin_up(
+        spin_up_exp, {"delta_omega": PARAMS["Delta_Omega"]}, ["tau_sf"], times, omega_r
     )
     residuals = omega_r - spin_up_exp(times, popt[0], PARAMS["Delta_Omega"])
     ax.plot(times, residuals, label="r=" + str(r), color=cols[i])
