@@ -82,30 +82,28 @@ plt.close(fig)
 fft_mags = np.abs(np.fft.rfft(residuals))
 frequencies = np.fft.rfftfreq(len(residuals), d=1.0)
 
+fig, ax = plt.subplots()
 
 peaks, properties = find_peaks(fft_mags, prominence=0.0001)
 
-plt.plot(frequencies, fft_mags, color="#24476b", linewidth=1.3, zorder=2)
+ax.plot(frequencies, fft_mags, color="#24476b", linewidth=1.3, zorder=2)
 
 
 for i, peak in enumerate(peaks):
     if frequencies[peak] > 0.0005:
         print(f"Peak at f={frequencies[peak]:.4f}")
         if i == 0:
-            plt.scatter(frequencies[peak], fft_mags[peak], label="identified peaks", zorder=3, s=38, color="#d9534f")
+            ax.scatter(frequencies[peak], fft_mags[peak], label="identified peaks", zorder=3, s=38, color="#d9534f")
         else:
-            plt.scatter(frequencies[peak], fft_mags[peak], zorder=3,s=38, color="#d9534f")
+            ax.scatter(frequencies[peak], fft_mags[peak], zorder=3,s=38, color="#d9534f")
 
-
-#plt.xlim(0)
-#plt.ylim(0)
-plt.xlabel("Frequency ($\Omega_0$)", fontsize = 14)
-plt.ylabel("Amplitude (a.u)")
+ax.set_xlabel("Frequency ($\Omega_0$)", fontsize = 14)
+ax.set_ylabel("Amplitude (a.u)")
 #plt.show()
-plt.savefig(Path(PARAMS["fig_dir"]) / "residual_fft.pdf", bbox_inches="tight")
-plt.close()
-peaks_get = []
+fig.savefig(Path(PARAMS["fig_dir"]) / "residual_fft.pdf", bbox_inches="tight")
+plt.close(fig)
 
+fig, ax = plt.subplots()
 
 for i, r in enumerate(rs):
     omega_r, times = get_angular_speed_vs_time(r_label, r, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"])
@@ -113,20 +111,13 @@ for i, r in enumerate(rs):
                             times,
                             omega_r)
     residuals = omega_r - spin_up_exp(times, popt[0], PARAMS["Delta_Omega"])
-    plt.plot(times, residuals, label="r="+str(r), color=cols[i])
+    ax.plot(times, residuals, label="r="+str(r), color=cols[i])
     fft_mags = np.abs(np.fft.rfft(residuals))
     frequencies = np.fft.rfftfreq(len(residuals), d=1.0)
     peaks, properties = find_peaks(fft_mags, prominence=0.0001)
-    try:
-        peaks_get.append(fft_mags[peaks[1]])
-    except Exception as e:
-        breakpoint()
-        raise e
-plt.legend()
-plt.xlabel(r"Time ($\Omega_0^{-1}$)")
-plt.ylabel("Residuals ($\Omega_0$)")
-plt.savefig(Path(PARAMS["fig_dir"]) / "Residual_compare.pdf", bbox_inches="tight")
-plt.close()
-print(peaks_get)
-plt.plot(rs, peaks_get)
-plt.show()
+    
+ax.legend()
+ax.set_xlabel(r"Time ($\Omega_0^{-1}$)")
+ax.set_ylabel("Residuals ($\Omega_0$)")
+fig.savefig(Path(PARAMS["fig_dir"]) / "Residual_compare.pdf", bbox_inches="tight")
+
