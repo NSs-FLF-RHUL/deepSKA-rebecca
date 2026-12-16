@@ -1,11 +1,13 @@
 """Contains functions to produce plots in scripts/plot_spin_up.py."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import dedalus.public as d3
 import h5py
 import numpy as np
 import scipy.interpolate as inp
+from scipy.optimize import curve_fit
 
 from gains.utils.misc import get_arg_of_nearest
 
@@ -245,3 +247,36 @@ def extract_spectra(
     e_n = np.sum(energy_density, axis=(0, 1))
 
     return e_m, e_l, e_n
+
+
+def fit_spin_up(
+    func: Callable,
+    given_args: dict,
+    fit_args: list,
+    time: np.ndarray,
+    omega: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Fit a user specified spin up function with arguments held constant.
+
+    Names of arguments should match their names assigned when the function is assigned.
+    Returned values match the signatures used by the curve_fit in the scipy.optimize
+    package.
+
+    :param func: Function to be fitted.
+    :param given_args: Arguments already known, i.e. to be taken as constant
+    when fitting.
+    :param fit_args: Arguments to be determined in the fitting.
+    :param time: The x data, usually time in spin up problems.
+    :param omega: The y data, usually angular speed in spin-up problems.
+    :returns popt: List of the optimal parameters.
+    :returns pcov: Covarience matrix for the optimal parameters.
+    """
+
+    def _wrapper(t: np.ndarray, *params) -> Callable:
+        kwargs = given_args.copy()
+        kwargs.update(zip(fit_args, params, strict=False))
+        return func(t, **kwargs)
+
+    popt, pcov = curve_fit(_wrapper, time, omega)
+    return popt, pcov
