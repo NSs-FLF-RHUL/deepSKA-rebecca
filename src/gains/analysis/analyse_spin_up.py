@@ -255,6 +255,7 @@ def fit_spin_up(
     fit_args: list,
     time: np.ndarray,
     omega: np.ndarray,
+    p0: np.ndarray | None = None
 ) -> tuple[np.ndarray, np.ndarray]:
     """
     Fit a user specified spin up function with arguments held constant.
@@ -269,6 +270,8 @@ def fit_spin_up(
     :param fit_args: Arguments to be determined in the fitting.
     :param time: The x data, usually time in spin up problems.
     :param omega: The y data, usually angular speed in spin-up problems.
+    :param p0: Initial guess for fit parameters. If not provided, initial guess of
+    1 used for all params.
     :returns popt: List of the optimal parameters.
     :returns pcov: Covarience matrix for the optimal parameters.
     """
@@ -277,6 +280,8 @@ def fit_spin_up(
         kwargs = given_args.copy()
         kwargs.update(zip(fit_args, params, strict=False))
         return func(t, **kwargs)
-    p0 = np.ones(len(fit_args))
+    if p0 is None:
+        p0 = np.ones(len(fit_args))
+    
     popt, pcov = curve_fit(_wrapper, time, omega, p0=p0)
     return popt, pcov
