@@ -273,10 +273,10 @@ def fit_spin_up(
     :returns pcov: Covarience matrix for the optimal parameters.
     """
 
-    def _wrapper(t: np.ndarray, *params) -> Callable:
+    def _wrapper(t: np.ndarray, *params) -> np.ndarray:
         kwargs = given_args.copy()
         kwargs.update(zip(fit_args, params, strict=False))
         return func(t, **kwargs)
-
-    popt, pcov = curve_fit(_wrapper, time, omega)
+    p0 = np.ones(len(fit_args))
+    popt, pcov = curve_fit(_wrapper, time, omega, p0=p0)
     return popt, pcov
