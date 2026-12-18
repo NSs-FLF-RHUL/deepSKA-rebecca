@@ -290,9 +290,9 @@ def fit_spin_up(
     kwargs = given_args.copy()
 
     def _wrapper(t: np.ndarray, *params) -> np.ndarray:
-        kwargs.update(zip(fit_args, params, strict=False))
         return func(
             t,
+            **{fa: p for fa, p in zip(fit_args, params, strict=False)},
             **kwargs,
         )
 
