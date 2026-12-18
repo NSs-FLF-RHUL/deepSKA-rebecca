@@ -8,6 +8,7 @@ import h5py
 import numpy as np
 import scipy.interpolate as inp
 from scipy.optimize import curve_fit
+from typing import Any
 
 from gains.utils.misc import get_arg_of_nearest
 
@@ -286,17 +287,12 @@ def fit_spin_up(
     :returns pcov: Covarience matrix for the optimal parameters.
     """
 
-    # Only do this once in case you're copying array structures (which is slow)
     kwargs = given_args.copy()
 
-    # I believe this is equivalent, if you're assuming that given_args
-    # and fit_args cannot have a variable overlapping (if they can then
-    # you'll need to handle that 
     def _wrapper(t: np.ndarray, *params) -> np.ndarray:
         kwargs.update(zip(fit_args, params, strict=False))
         return func(
             t,
-            **{fa: p for fa, p in zip(fit_args, params, strict=False)},
             **kwargs,
         )
 
