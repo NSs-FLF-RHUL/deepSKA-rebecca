@@ -262,8 +262,8 @@ def extract_spectra(
 
 def fit_spin_up(
     func: Callable,
-    given_args: dict,
-    fit_args: list,
+    given_args: dict[str, Any],
+    fit_args: list[str],
     time: np.ndarray,
     omega: np.ndarray,
     p0: np.ndarray | None = None,
@@ -271,9 +271,8 @@ def fit_spin_up(
     """
     Fit a user specified spin up function with arguments held constant.
 
-    Names of arguments should match their names assigned when the function is assigned.
-    Returned values match the signatures used by the curve_fit in the scipy.optimize
-    package.
+    Names of arguments should match those used by the function to be fitted.
+    Returned values match those of `scipy.optimize.curve_fit`.
 
     :param func: Function to be fitted.
     :param given_args: Arguments already known, i.e. to be taken as constant
@@ -287,10 +286,19 @@ def fit_spin_up(
     :returns pcov: Covarience matrix for the optimal parameters.
     """
 
+    # Only do this once in case you're copying array structures (which is slow)
+    kwargs = given_args.copy()
+
+    # I believe this is equivalent, if you're assuming that given_args
+    # and fit_args cannot have a variable overlapping (if they can then
+    # you'll need to handle that 
     def _wrapper(t: np.ndarray, *params) -> np.ndarray:
-        kwargs = given_args.copy()
         kwargs.update(zip(fit_args, params, strict=False))
-        return func(t, **kwargs)
+        return func(
+            t,
+            **{fa: p for fa, p in zip(fit_args, params, strict=False)},
+            **kwargs,
+        )
 
     if p0 is None:
         p0 = np.ones(len(fit_args))
