@@ -28,10 +28,17 @@ if __name__ == "__main__":
     )
 
     parser.add_argument("--fig_dir")
+    parser.add_argument(
+        "--frequency-cutoff",
+        type=float,
+        default=0.0005,
+        help="Minimum frequency to include in Fourier analysis of the residuals",
+    )
     args = vars(parser.parse_args())
 
     PARAMS = parser.parse_args_and_get_params(logger, default_params=default_params)
     PARAMS["fig_dir"] = args["fig_dir"]
+    PARAMS["frequency_min"] = args["frequency_cutoff"]
 
     plt.rcParams.update(
         {
@@ -105,9 +112,8 @@ if __name__ == "__main__":
 
     ax.plot(frequencies, fft_mags, color="#24476b", linewidth=1.3, zorder=2)
 
-    frequency_min = 0.0005
     for i, peak in enumerate(peaks):
-        if frequencies[peak] > frequency_min:
+        if frequencies[peak] > PARAMS["frequency_min"]:
             logger.info(f"Peak at f={frequencies[peak]:.4f}")
             if i == 0:
                 ax.scatter(
