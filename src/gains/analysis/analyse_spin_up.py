@@ -2,13 +2,13 @@
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import dedalus.public as d3
 import h5py
 import numpy as np
 import scipy.interpolate as inp
 from scipy.optimize import curve_fit
-from typing import Any
 
 from gains.utils.misc import get_arg_of_nearest
 
@@ -286,13 +286,12 @@ def fit_spin_up(
     :returns popt: List of the optimal parameters.
     :returns pcov: Covarience matrix for the optimal parameters.
     """
-
     kwargs = given_args.copy()
 
     def _wrapper(t: np.ndarray, *params) -> np.ndarray:
         return func(
             t,
-            **{fa: p for fa, p in zip(fit_args, params, strict=False)},
+            **dict(zip(fit_args, params, strict=False)),
             **kwargs,
         )
 

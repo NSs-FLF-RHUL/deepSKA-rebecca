@@ -21,7 +21,6 @@ from gains.utils.parsers import SimulationCLI
 logger = logging.getLogger(__name__)
 
 if __name__ == "__main__":
-
     parser = SimulationCLI(
         profiling_option=True,
         place_all_outputs_under="outputs",
@@ -45,7 +44,6 @@ if __name__ == "__main__":
             "legend.fontsize": 11,
         }
     )
-
 
     r_check, theta_check = get_angular_coords(
         PARAMS["output_dir"] / "AZ_avg_equator_s1.h5", "u_n_phi"
@@ -95,7 +93,6 @@ if __name__ == "__main__":
     plt.subplots_adjust(hspace=0.05)
     fig.savefig(Path(PARAMS["fig_dir"]) / "exponential_fit.pdf", bbox_inches="tight")
 
-
     plt.close(fig)
     # FFT processing for oscillatory behaiviour
 
@@ -139,7 +136,11 @@ if __name__ == "__main__":
             r_label, r, "u_n_phi", PARAMS["nwrites"], path_list, PARAMS["Ntheta"]
         )
         popt, pcov = fit_spin_up(
-            spin_up_exp, {"delta_omega": PARAMS["Delta_Omega"]}, ["tau_sf"], times, omega_r
+            spin_up_exp,
+            {"delta_omega": PARAMS["Delta_Omega"]},
+            ["tau_sf"],
+            times,
+            omega_r,
         )
         residuals = omega_r - spin_up_exp(times, popt[0], PARAMS["Delta_Omega"])
         ax.plot(times, residuals, label="r=" + str(r), color=cols[i])
